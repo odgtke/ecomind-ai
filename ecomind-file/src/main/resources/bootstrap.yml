@@ -1,0 +1,44 @@
+server:
+  port: 9206
+
+spring:
+  application:
+    name: ecomind-file
+  profiles:
+    active: dev
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER:localhost:8848}
+        namespace: ${NACOS_NAMESPACE:}
+        group: DEFAULT_GROUP
+      config:
+        server-addr: ${NACOS_SERVER:localhost:8848}
+        namespace: ${NACOS_NAMESPACE:}
+        group: DEFAULT_GROUP
+        file-extension: yml
+        shared-configs:
+          - data-id: ecomind-common.yml
+            group: DEFAULT_GROUP
+            refresh: true
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:3306/ecomind?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=GMT%2B8
+    username: ${DB_USERNAME:ecomind}
+    password: ${DB_PASSWORD:Ecomind@2026}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    type: com.alibaba.druid.pool.DruidDataSource
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: 6379
+    database: 0
+    timeout: 10s
+
+minio:
+  endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+  access-key: ${MINIO_ACCESS_KEY:ecomind}
+  secret-key: ${MINIO_SECRET_KEY:EcomindMinIO2026}
+  bucket-name: ecomind-files
+
+logging:
+  level:
+    com.ecomind.file: debug

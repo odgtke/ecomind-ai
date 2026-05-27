@@ -1,0 +1,63 @@
+server:
+  port: 9203
+
+spring:
+  application:
+    name: ecomind-ai-report
+  profiles:
+    active: dev
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER:localhost:8848}
+        namespace: ${NACOS_NAMESPACE:}
+        group: DEFAULT_GROUP
+      config:
+        server-addr: ${NACOS_SERVER:localhost:8848}
+        namespace: ${NACOS_NAMESPACE:}
+        group: DEFAULT_GROUP
+        file-extension: yml
+        shared-configs:
+          - data-id: ecomind-common.yml
+            group: DEFAULT_GROUP
+            refresh: true
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:3306/ecomind?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=GMT%2B8
+    username: ${DB_USERNAME:ecomind}
+    password: ${DB_PASSWORD:Ecomind@2026}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    type: com.alibaba.druid.pool.DruidDataSource
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: 6379
+    database: 0
+    timeout: 10s
+
+minio:
+  endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+  access-key: ${MINIO_ACCESS_KEY:ecomind}
+  secret-key: ${MINIO_SECRET_KEY:EcomindMinIO2026}
+  bucket-name: ecomind-files
+
+# AI 服务配置
+ecomind:
+  ai:
+    service-url: ${AI_SERVICE_URL:http://localhost:8000}
+    api-key: ${AI_API_KEY:}
+
+xxl:
+  job:
+    admin:
+      addresses: ${XXL_JOB_ADMIN:http://localhost:9100/xxl-job-admin}
+    accessToken: ecomind2026
+    executor:
+      appname: ecomind-ai-report
+      address:
+      ip:
+      port: 9993
+      logpath: /data/applogs/xxl-job/jobhandler
+      logretentiondays: 30
+
+logging:
+  level:
+    com.ecomind.ai: debug

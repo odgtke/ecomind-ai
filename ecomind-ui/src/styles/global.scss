@@ -1,0 +1,178 @@
+@use './variables.scss' as *;
+
+// 全局样式
+html, body, #app {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: $font-sans;
+  font-size: 14px;
+  line-height: 1.6;
+  color: $slate-800;
+  background-color: $slate-50;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+// 页面容器通用样式
+.page-container {
+  padding: $space-6;
+}
+
+// 卡片头部通用样式
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  font-size: 16px;
+  color: $slate-800;
+}
+
+// Element Plus 主题覆盖
+.el-button--primary {
+  --el-button-bg-color: #{$green-600};
+  --el-button-border-color: #{$green-600};
+  --el-button-hover-bg-color: #{$green-700};
+  --el-button-hover-border-color: #{$green-700};
+}
+
+.el-button--success {
+  --el-button-bg-color: #{$success};
+  --el-button-border-color: #{$success};
+}
+
+.el-tag--success {
+  --el-tag-bg-color: #{$green-50};
+  --el-tag-border-color: #{$green-200};
+  --el-tag-text-color: #{$green-700};
+}
+
+.el-tag--warning {
+  --el-tag-bg-color: #FFFBEB;
+  --el-tag-border-color: #FDE68A;
+  --el-tag-text-color: #B45309;
+}
+
+.el-tag--danger {
+  --el-tag-bg-color: #FEF2F2;
+  --el-tag-border-color: #FECACA;
+  --el-tag-text-color: #B91C1C;
+}
+
+.el-menu-item.is-active {
+  color: $green-400 !important;
+  background-color: rgba(34, 197, 94, 0.1) !important;
+}
+
+.el-pagination.is-background .el-pager li.is-active {
+  background-color: $green-600 !important;
+}
+
+.el-switch.is-checked .el-switch__core {
+  background-color: $green-600;
+  border-color: $green-600;
+}
+
+.el-progress-bar__inner {
+  background-color: $green-500;
+}
+
+// KPI 卡片样式
+.kpi-card {
+  border-radius: $radius-lg;
+  border: 1px solid $slate-200;
+  background: #fff;
+  transition: all 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: $shadow-lg;
+    border-color: $slate-300;
+  }
+
+  .kpi-title {
+    font-size: 14px;
+    color: $slate-500;
+    margin-bottom: $space-3;
+  }
+
+  .kpi-value {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: $slate-900;
+    margin-bottom: $space-2;
+  }
+
+  .kpi-trend {
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: $space-1;
+
+    &.up {
+      color: $success;
+    }
+
+    &.down {
+      color: $danger;
+    }
+
+    &.neutral {
+      color: $slate-500;
+    }
+  }
+
+  .kpi-unit {
+    font-size: 12px;
+    color: $slate-400;
+    margin-left: $space-1;
+  }
+}
+
+// 图表容器
+.chart-container {
+  width: 100%;
+  height: 320px;
+}
+
+// 表格优化
+.el-table {
+  --el-table-header-bg-color: #{$slate-50};
+  --el-table-header-text-color: #{$slate-700};
+
+  th.el-table__cell {
+    font-weight: 600;
+  }
+}
+
+// 滚动条美化
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: $slate-300;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: $slate-400;
+}
+
+// 响应式工具
+@media (max-width: 768px) {
+  .page-container {
+    padding: $space-4;
+  }
+
+  .kpi-card .kpi-value {
+    font-size: 22px;
+  }
+}

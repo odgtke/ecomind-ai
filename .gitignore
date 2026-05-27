@@ -1,0 +1,51 @@
+# Compiled class files
+*.class
+
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# Node.js
+node_modules/
+dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDEs
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Local environment
+.env
+.env.local
+
+# Database
+*.db
+*.sqlite
+
+# Temp files
+*.tmp
+*.temp
+*.pid
+*.seed
+*.pid.lock
+
+# Optional: ignore large JDK zip files in parent directory
+/jdk17.zip
+/temurin17.zip
