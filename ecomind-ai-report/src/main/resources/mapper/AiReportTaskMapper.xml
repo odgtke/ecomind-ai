@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ecomind.ai.mapper.AiReportTaskMapper">
+
+    <resultMap type="com.ecomind.ai.domain.AiReportTask" id="AiReportTaskResult">
+        <id property="taskId" column="task_id"/>
+        <result property="taskName" column="task_name"/>
+        <result property="taskType" column="task_type"/>
+        <result property="reportYear" column="report_year"/>
+        <result property="orgId" column="org_id"/>
+        <result property="dataScope" column="data_scope"/>
+        <result property="taskStatus" column="task_status"/>
+        <result property="progress" column="progress"/>
+        <result property="reportFileId" column="report_file_id"/>
+        <result property="reportSummary" column="report_summary"/>
+        <result property="aiModel" column="ai_model"/>
+        <result property="promptTokens" column="prompt_tokens"/>
+        <result property="completionTokens" column="completion_tokens"/>
+        <result property="errorMsg" column="error_msg"/>
+        <result property="startTime" column="start_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="remark" column="remark"/>
+    </resultMap>
+
+    <sql id="selectReportTaskVo">
+        select task_id, task_name, task_type, report_year, org_id, data_scope,
+               task_status, progress, report_file_id, report_summary, ai_model,
+               prompt_tokens, completion_tokens, error_msg, start_time, end_time,
+               del_flag, create_by, create_time, update_by, update_time, remark
+        from ai_report_task
+    </sql>
+
+    <select id="selectReportTaskList" parameterType="com.ecomind.ai.domain.AiReportTask" resultMap="AiReportTaskResult">
+        <include refid="selectReportTaskVo"/>
+        where del_flag = '0'
+        <if test="taskName != null and taskName != ''">
+            AND task_name like concat('%', #{taskName}, '%')
+        </if>
+        <if test="taskType != null and taskType != ''">
+            AND task_type = #{taskType}
+        </if>
+        <if test="reportYear != null">
+            AND report_year = #{reportYear}
+        </if>
+        <if test="orgId != null">
+            AND org_id = #{orgId}
+        </if>
+        <if test="taskStatus != null and taskStatus != ''">
+            AND task_status = #{taskStatus}
+        </if>
+        order by create_time desc
+    </select>
+
+    <select id="selectReportTaskById" parameterType="Long" resultMap="AiReportTaskResult">
+        <include refid="selectReportTaskVo"/>
+        where task_id = #{taskId}
+    </select>
+
+    <insert id="insertReportTask" parameterType="com.ecomind.ai.domain.AiReportTask" useGeneratedKeys="true" keyProperty="taskId">
+        insert into ai_report_task(
+        <if test="taskName != null and taskName != ''">task_name,</if>
+        <if test="taskType != null and taskType != ''">task_type,</if>
+        <if test="reportYear != null">report_year,</if>
+        <if test="orgId != null">org_id,</if>
+        <if test="dataScope != null and dataScope != ''">data_scope,</if>
+        <if test="taskStatus != null and taskStatus != ''">task_status,</if>
+        <if test="progress != null">progress,</if>
+        <if test="reportFileId != null">report_file_id,</if>
+        <if test="reportSummary != null and reportSummary != ''">report_summary,</if>
+        <if test="aiModel != null and aiModel != ''">ai_model,</if>
+        <if test="promptTokens != null">prompt_tokens,</if>
+        <if test="completionTokens != null">completion_tokens,</if>
+        <if test="errorMsg != null and errorMsg != ''">error_msg,</if>
+        <if test="startTime != null">start_time,</if>
+        <if test="endTime != null">end_time,</if>
+        <if test="createBy != null and createBy != ''">create_by,</if>
+        <if test="remark != null and remark != ''">remark,</if>
+        create_time
+        )values(
+        <if test="taskName != null and taskName != ''">#{taskName},</if>
+        <if test="taskType != null and taskType != ''">#{taskType},</if>
+        <if test="reportYear != null">#{reportYear},</if>
+        <if test="orgId != null">#{orgId},</if>
+        <if test="dataScope != null and dataScope != ''">#{dataScope},</if>
+        <if test="taskStatus != null and taskStatus != ''">#{taskStatus},</if>
+        <if test="progress != null">#{progress},</if>
+        <if test="reportFileId != null">#{reportFileId},</if>
+        <if test="reportSummary != null and reportSummary != ''">#{reportSummary},</if>
+        <if test="aiModel != null and aiModel != ''">#{aiModel},</if>
+        <if test="promptTokens != null">#{promptTokens},</if>
+        <if test="completionTokens != null">#{completionTokens},</if>
+        <if test="errorMsg != null and errorMsg != ''">#{errorMsg},</if>
+        <if test="startTime != null">#{startTime},</if>
+        <if test="endTime != null">#{endTime},</if>
+        <if test="createBy != null and createBy != ''">#{createBy},</if>
+        <if test="remark != null and remark != ''">#{remark},</if>
+        sysdate()
+        )
+    </insert>
+
+    <update id="updateReportTask" parameterType="com.ecomind.ai.domain.AiReportTask">
+        update ai_report_task
+        <set>
+            <if test="taskName != null and taskName != ''">task_name = #{taskName},</if>
+            <if test="taskType != null and taskType != ''">task_type = #{taskType},</if>
+            <if test="reportYear != null">report_year = #{reportYear},</if>
+            <if test="orgId != null">org_id = #{orgId},</if>
+            <if test="dataScope != null">data_scope = #{dataScope},</if>
+            <if test="taskStatus != null and taskStatus != ''">task_status = #{taskStatus},</if>
+            <if test="progress != null">progress = #{progress},</if>
+            <if test="reportFileId != null">report_file_id = #{reportFileId},</if>
+            <if test="reportSummary != null">report_summary = #{reportSummary},</if>
+            <if test="aiModel != null">ai_model = #{aiModel},</if>
+            <if test="promptTokens != null">prompt_tokens = #{promptTokens},</if>
+            <if test="completionTokens != null">completion_tokens = #{completionTokens},</if>
+            <if test="errorMsg != null">error_msg = #{errorMsg},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        where task_id = #{taskId}
+    </update>
+
+    <update id="updateTaskProgress">
+        update ai_report_task set progress = #{progress}, update_time = sysdate()
+        where task_id = #{taskId}
+    </update>
+
+    <update id="updateTaskStatus">
+        update ai_report_task set task_status = #{taskStatus}, update_time = sysdate()
+        where task_id = #{taskId}
+    </update>
+
+    <update id="deleteReportTaskById" parameterType="Long">
+        update ai_report_task set del_flag = '2' where task_id = #{taskId}
+    </update>
+
+    <update id="deleteReportTaskByIds">
+        update ai_report_task set del_flag = '2' where task_id in
+        <foreach collection="array" item="taskId" open="(" separator="," close=")">
+            #{taskId}
+        </foreach>
+    </update>
+
+</mapper>

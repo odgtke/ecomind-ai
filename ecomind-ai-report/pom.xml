@@ -61,6 +61,12 @@
         <dependency>
             <groupId>com.ecomind</groupId>
             <artifactId>ecomind-common-mybatis</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.baomidou</groupId>
+                    <artifactId>dynamic-datasource-spring-boot-starter</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>com.ecomind</groupId>
@@ -69,6 +75,15 @@
         <dependency>
             <groupId>com.ecomind</groupId>
             <artifactId>ecomind-api-carbon</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
     </dependencies>
 

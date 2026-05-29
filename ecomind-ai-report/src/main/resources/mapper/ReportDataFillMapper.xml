@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ecomind.ai.mapper.ReportDataFillMapper">
+
+    <resultMap type="com.ecomind.ai.domain.ReportDataFill" id="ReportDataFillResult">
+        <id property="fillId" column="fill_id"/>
+        <result property="taskId" column="task_id"/>
+        <result property="fieldCode" column="field_code"/>
+        <result property="fieldName" column="field_name"/>
+        <result property="fieldValue" column="field_value"/>
+        <result property="fillSource" column="fill_source"/>
+        <result property="confidence" column="confidence"/>
+        <result property="isEstimated" column="is_estimated"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="selectFillVo">
+        select fill_id, task_id, field_code, field_name, field_value, fill_source,
+               confidence, is_estimated, del_flag, create_by, create_time, update_by, update_time
+        from report_data_fill
+    </sql>
+
+    <select id="selectFillByTaskId" parameterType="Long" resultMap="ReportDataFillResult">
+        <include refid="selectFillVo"/>
+        where task_id = #{taskId} and del_flag = '0'
+        order by field_code asc
+    </select>
+
+    <select id="selectFillByTaskIdAndFieldCode" resultMap="ReportDataFillResult">
+        <include refid="selectFillVo"/>
+        where task_id = #{taskId} and field_code = #{fieldCode} and del_flag = '0' limit 1
+    </select>
+
+    <insert id="batchInsertFill">
+        insert into report_data_fill(task_id, field_code, field_name, field_value, fill_source, confidence, is_estimated, create_by, create_time)
+        values
+        <foreach collection="fills" item="fill" separator=",">
+            (#{fill.taskId}, #{fill.fieldCode}, #{fill.fieldName}, #{fill.fieldValue},
+             #{fill.fillSource}, #{fill.confidence}, #{fill.isEstimated}, #{fill.createBy}, sysdate())
+        </foreach>
+    </insert>
+
+    <insert id="insertFill" parameterType="com.ecomind.ai.domain.ReportDataFill" useGeneratedKeys="true" keyProperty="fillId">
+        insert into report_data_fill(
+        <if test="taskId != null">task_id,</if>
+        <if test="fieldCode != null and fieldCode != ''">field_code,</if>
+        <if test="fieldName != null and fieldName != ''">field_name,</if>
+        <if test="fieldValue != null and fieldValue != ''">field_value,</if>
+        <if test="fillSource != null and fillSource != ''">fill_source,</if>
+        <if test="confidence != null">confidence,</if>
+        <if test="isEstimated != null and isEstimated != ''">is_estimated,</if>
+        <if test="createBy != null and createBy != ''">create_by,</if>
+        create_time
+        )values(
+        <if test="taskId != null">#{taskId},</if>
+        <if test="fieldCode != null and fieldCode != ''">#{fieldCode},</if>
+        <if test="fieldName != null and fieldName != ''">#{fieldName},</if>
+        <if test="fieldValue != null and fieldValue != ''">#{fieldValue},</if>
+        <if test="fillSource != null and fillSource != ''">#{fillSource},</if>
+        <if test="confidence != null">#{confidence},</if>
+        <if test="isEstimated != null and isEstimated != ''">#{isEstimated},</if>
+        <if test="createBy != null and createBy != ''">#{createBy},</if>
+        sysdate()
+        )
+    </insert>
+
+    <update id="updateFill" parameterType="com.ecomind.ai.domain.ReportDataFill">
+        update report_data_fill
+        <set>
+            <if test="fieldValue != null">field_value = #{fieldValue},</if>
+            <if test="fillSource != null">fill_source = #{fillSource},</if>
+            <if test="confidence != null">confidence = #{confidence},</if>
+            <if test="isEstimated != null">is_estimated = #{isEstimated},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where fill_id = #{fillId}
+    </update>
+
+    <update id="deleteFillByTaskId" parameterType="Long">
+        update report_data_fill set del_flag = '2' where task_id = #{taskId}
+    </update>
+
+</mapper>

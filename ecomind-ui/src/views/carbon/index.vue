@@ -8,8 +8,8 @@
             <el-icon :size="24"><OfficeBuilding /></el-icon>
           </div>
           <div class="stat-info">
-            <div class="stat-value">24</div>
-            <div class="stat-label">核算企业数</div>
+            <div class="stat-value">{{ total }}</div>
+            <div class="stat-label">企业总数</div>
           </div>
         </div>
       </el-col>
@@ -19,19 +19,8 @@
             <el-icon :size="24"><DocumentChecked /></el-icon>
           </div>
           <div class="stat-info">
-            <div class="stat-value">156</div>
-            <div class="stat-label">已核算记录</div>
-          </div>
-        </div>
-      </el-col>
-      <el-col :xs="24" :sm="12" :lg="6">
-        <div class="stat-card">
-          <div class="stat-icon" style="background: #FFFBEB; color: #D97706;">
-            <el-icon :size="24"><Timer /></el-icon>
-          </div>
-          <div class="stat-info">
-            <div class="stat-value">12</div>
-            <div class="stat-label">待审核</div>
+            <div class="stat-value">{{ normalCount }}</div>
+            <div class="stat-label">正常运营</div>
           </div>
         </div>
       </el-col>
@@ -41,8 +30,19 @@
             <el-icon :size="24"><Warning /></el-icon>
           </div>
           <div class="stat-info">
-            <div class="stat-value">3</div>
-            <div class="stat-label">异常告警</div>
+            <div class="stat-value">{{ disabledCount }}</div>
+            <div class="stat-label">停用企业</div>
+          </div>
+        </div>
+      </el-col>
+      <el-col :xs="24" :sm="12" :lg="6">
+        <div class="stat-card">
+          <div class="stat-icon" style="background: #FFFBEB; color: #D97706;">
+            <el-icon :size="24"><Timer /></el-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value">{{ industryCount }}</div>
+            <div class="stat-label">行业类型</div>
           </div>
         </div>
       </el-col>
@@ -53,50 +53,48 @@
       <template #header>
         <div class="card-header">
           <div class="header-left">
-            <span>碳核算记录</span>
+            <span>企业管理</span>
             <el-input
               v-model="searchQuery"
               placeholder="搜索企业名称"
               size="small"
               style="width: 220px; margin-left: 16px;"
               clearable
+              @clear="handleSearch"
+              @keyup.enter="handleSearch"
             >
               <template #prefix>
                 <el-icon><Search /></el-icon>
               </template>
+              <template #append>
+                <el-button :icon="Search" @click="handleSearch" />
+              </template>
             </el-input>
           </div>
           <el-button type="primary" :icon="Plus" @click="openDialog()">
-            录入能耗数据
+            新增企业
           </el-button>
         </div>
       </template>
 
       <el-table
-        :data="filteredData"
+        :data="tableData"
         stripe
         style="width: 100%"
         v-loading="loading"
       >
-        <el-table-column prop="enterprise" label="企业" min-width="160" />
-        <el-table-column prop="scope" label="核算范围" width="120">
-          <template #default="scope">
-            <el-tag size="small" effect="plain">{{ scope.row.scope }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="period" label="核算周期" width="130" />
-        <el-table-column prop="emission" label="排放量(tCO₂e)" width="150">
-          <template #default="scope">
-            <span class="emission-value">{{ scope.row.emission.toLocaleString() }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="status" label="状态" width="100">
+        <el-table-column prop="enterpriseName" label="企业名称" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="enterpriseCode" label="统一社会信用代码" min-width="200" show-overflow-tooltip />
+        <el-table-column prop="industryType" label="行业类型" width="120" />
+        <el-table-column prop="contactName" label="联系人" width="100" />
+        <el-table-column prop="contactPhone" label="联系电话" width="130" />
+        <el-table-column prop="status" label="状态" width="80" align="center">
           <template #default="scope">
             <el-tag
-              :type="scope.row.status === '已核算' ? 'success' : scope.row.status === '待审核' ? 'warning' : 'info'"
+              :type="scope.row.status === '0' ? 'success' : 'danger'"
               size="small"
             >
-              {{ scope.row.status }}
+              {{ scope.row.status === '0' ? '正常' : '停用' }}
             </el-tag>
           </template>
         </el-table-column>
@@ -117,130 +115,210 @@
           :page-sizes="[10, 20, 50]"
           layout="total, sizes, prev, pager, next"
           background
+          @size-change="handleSizeChange"
+          @current-change="handlePageChange"
         />
       </div>
     </el-card>
 
-    <!-- 录入/编辑弹窗 -->
+    <!-- 新增/编辑弹窗 -->
     <el-dialog
       v-model="dialogVisible"
-      :title="isEdit ? '编辑核算记录' : '录入能耗数据'"
-      width="560px"
+      :title="isEdit ? '编辑企业' : '新增企业'"
+      width="600px"
       destroy-on-close
     >
       <el-form
         ref="formRef"
         :model="form"
         :rules="formRules"
-        label-width="100px"
+        label-width="120px"
       >
-        <el-form-item label="企业名称" prop="enterprise">
-          <el-input v-model="form.enterprise" placeholder="请输入企业名称" />
+        <el-form-item label="企业名称" prop="enterpriseName">
+          <el-input v-model="form.enterpriseName" placeholder="请输入企业名称" />
         </el-form-item>
-        <el-form-item label="核算范围" prop="scope">
-          <el-select v-model="form.scope" placeholder="请选择核算范围" style="width: 100%;">
-            <el-option label="Scope 1（直接排放）" value="Scope 1" />
-            <el-option label="Scope 2（间接排放）" value="Scope 2" />
-            <el-option label="Scope 1/2" value="Scope 1/2" />
-            <el-option label="Scope 3（价值链）" value="Scope 3" />
+        <el-form-item label="信用代码" prop="enterpriseCode">
+          <el-input v-model="form.enterpriseCode" placeholder="请输入统一社会信用代码" />
+        </el-form-item>
+        <el-form-item label="行业类型" prop="industryType">
+          <el-select v-model="form.industryType" placeholder="请选择行业类型" style="width: 100%;">
+            <el-option label="制造业" value="制造业" />
+            <el-option label="能源业" value="能源业" />
+            <el-option label="化工业" value="化工业" />
+            <el-option label="建筑业" value="建筑业" />
+            <el-option label="交通运输业" value="交通运输业" />
+            <el-option label="其他" value="其他" />
           </el-select>
         </el-form-item>
-        <el-form-item label="核算周期" prop="period">
-          <el-date-picker
-            v-model="form.period"
-            type="month"
-            placeholder="选择月份"
-            style="width: 100%;"
-            value-format="YYYY年M月"
-          />
+        <el-form-item label="地址" prop="address">
+          <el-input v-model="form.address" placeholder="请输入地址" />
         </el-form-item>
-        <el-form-item label="排放量" prop="emission">
-          <el-input-number
-            v-model="form.emission"
-            :precision="2"
-            :min="0"
-            style="width: 100%;"
-            placeholder="单位：tCO₂e"
-          />
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="联系人" prop="contactName">
+              <el-input v-model="form.contactName" placeholder="请输入联系人" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="联系电话" prop="contactPhone">
+              <el-input v-model="form.contactPhone" placeholder="请输入联系电话" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="法人代表" prop="legalPerson">
+              <el-input v-model="form.legalPerson" placeholder="请输入法人代表" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="注册资本(万)" prop="registeredCapital">
+              <el-input-number v-model="form.registeredCapital" :min="0" :precision="2" style="width: 100%;" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="员工人数" prop="employeeCount">
+          <el-input-number v-model="form.employeeCount" :min="0" style="width: 100%;" />
         </el-form-item>
         <el-form-item label="状态" prop="status">
           <el-radio-group v-model="form.status">
-            <el-radio label="已核算">已核算</el-radio>
-            <el-radio label="核算中">核算中</el-radio>
-            <el-radio label="待审核">待审核</el-radio>
+            <el-radio value="0">正常</el-radio>
+            <el-radio value="1">停用</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit">确认</el-button>
+        <el-button type="primary" :loading="submitLoading" @click="handleSubmit">确认</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, reactive } from 'vue'
+import { ref, computed, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Plus, Search, OfficeBuilding, DocumentChecked,
   Timer, Warning
 } from '@element-plus/icons-vue'
 import type { FormInstance, FormRules } from 'element-plus'
-import type { CarbonRecord } from '@/types'
+import {
+  listEnterprise,
+  addEnterprise,
+  updateEnterprise,
+  delEnterprise
+} from '@/api/carbon/enterprise'
 
 const loading = ref(false)
+const submitLoading = ref(false)
 const searchQuery = ref('')
 const currentPage = ref(1)
 const pageSize = ref(10)
-const total = ref(8)
+const total = ref(0)
 
-const tableData = ref<CarbonRecord[]>([
-  { id: 1, enterprise: '某某制造集团', scope: 'Scope 1/2', period: '2026年5月', emission: 3250.50, status: '已核算', createTime: '2026-05-20 10:30' },
-  { id: 2, enterprise: '某某科技有限公司', scope: 'Scope 2', period: '2026年5月', emission: 1280.30, status: '核算中', createTime: '2026-05-19 14:20' },
-  { id: 3, enterprise: '某某物流股份', scope: 'Scope 1', period: '2026年5月', emission: 2890.00, status: '已核算', createTime: '2026-05-18 09:15' },
-  { id: 4, enterprise: '某某化工实业', scope: 'Scope 1/2', period: '2026年4月', emission: 5620.80, status: '待审核', createTime: '2026-05-15 16:45' },
-  { id: 5, enterprise: '某某电子集团', scope: 'Scope 2', period: '2026年4月', emission: 980.50, status: '已核算', createTime: '2026-05-12 11:00' },
-  { id: 6, enterprise: '某某建材公司', scope: 'Scope 1', period: '2026年4月', emission: 4150.20, status: '已核算', createTime: '2026-05-10 08:30' },
-  { id: 7, enterprise: '某某纺织集团', scope: 'Scope 3', period: '2026年3月', emission: 1850.60, status: '核算中', createTime: '2026-05-08 15:20' },
-  { id: 8, enterprise: '某某能源公司', scope: 'Scope 1/2', period: '2026年3月', emission: 7890.40, status: '待审核', createTime: '2026-05-05 10:00' }
-])
+// 企业列表数据
+const tableData = ref<any[]>([])
 
-const filteredData = computed(() => {
-  let result = tableData.value
-  if (searchQuery.value) {
-    const q = searchQuery.value.toLowerCase()
-    result = result.filter(item => item.enterprise.toLowerCase().includes(q))
+// 统计卡片数据
+const normalCount = computed(() => tableData.value.filter(i => i.status === '0').length)
+const disabledCount = computed(() => tableData.value.filter(i => i.status === '1').length)
+const industryCount = computed(() => [...new Set(tableData.value.map(i => i.industryType).filter(Boolean))].length)
+
+// 加载企业列表
+const loadData = async () => {
+  loading.value = true
+  try {
+    const res = await listEnterprise({
+      pageNum: currentPage.value,
+      pageSize: pageSize.value,
+      enterpriseName: searchQuery.value || undefined
+    })
+    const data = res.data
+    tableData.value = data.records || data.rows || []
+    total.value = data.total || 0
+  } catch (error) {
+    console.error('加载数据失败:', error)
+    ElMessage.error('加载数据失败')
+  } finally {
+    loading.value = false
   }
-  return result.slice((currentPage.value - 1) * pageSize.value, currentPage.value * pageSize.value)
-})
+}
+
+// 搜索
+const handleSearch = () => {
+  currentPage.value = 1
+  loadData()
+}
+
+// 分页大小变化
+const handleSizeChange = (val: number) => {
+  pageSize.value = val
+  currentPage.value = 1
+  loadData()
+}
+
+// 页码变化
+const handlePageChange = (val: number) => {
+  currentPage.value = val
+  loadData()
+}
 
 const dialogVisible = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
-const form = reactive<Partial<CarbonRecord>>({
-  enterprise: '',
-  scope: '',
-  period: '',
-  emission: 0,
-  status: '核算中'
+const form = reactive<any>({
+  enterpriseId: undefined,
+  enterpriseName: '',
+  enterpriseCode: '',
+  industryType: '',
+  regionCode: '',
+  address: '',
+  contactName: '',
+  contactPhone: '',
+  legalPerson: '',
+  registeredCapital: undefined,
+  employeeCount: undefined,
+  status: '0'
 })
 
 const formRules: FormRules = {
-  enterprise: [{ required: true, message: '请输入企业名称', trigger: 'blur' }],
-  scope: [{ required: true, message: '请选择核算范围', trigger: 'change' }],
-  period: [{ required: true, message: '请选择核算周期', trigger: 'change' }],
-  emission: [{ required: true, message: '请输入排放量', trigger: 'blur' }],
+  enterpriseName: [{ required: true, message: '请输入企业名称', trigger: 'blur' }],
+  enterpriseCode: [{ required: true, message: '请输入统一社会信用代码', trigger: 'blur' }],
   status: [{ required: true, message: '请选择状态', trigger: 'change' }]
 }
 
-const openDialog = (row?: CarbonRecord) => {
+const openDialog = (row?: any) => {
   isEdit.value = !!row
   if (row) {
-    Object.assign(form, row)
+    Object.assign(form, {
+      enterpriseId: row.enterpriseId,
+      enterpriseName: row.enterpriseName,
+      enterpriseCode: row.enterpriseCode,
+      industryType: row.industryType || '',
+      regionCode: row.regionCode || '',
+      address: row.address || '',
+      contactName: row.contactName || '',
+      contactPhone: row.contactPhone || '',
+      legalPerson: row.legalPerson || '',
+      registeredCapital: row.registeredCapital,
+      employeeCount: row.employeeCount,
+      status: row.status
+    })
   } else {
     Object.assign(form, {
-      enterprise: '', scope: '', period: '', emission: 0, status: '核算中'
+      enterpriseId: undefined,
+      enterpriseName: '',
+      enterpriseCode: '',
+      industryType: '',
+      regionCode: '',
+      address: '',
+      contactName: '',
+      contactPhone: '',
+      legalPerson: '',
+      registeredCapital: undefined,
+      employeeCount: undefined,
+      status: '0'
     })
   }
   dialogVisible.value = true
@@ -249,19 +327,43 @@ const openDialog = (row?: CarbonRecord) => {
 const handleSubmit = async () => {
   if (!formRef.value) return
   await formRef.value.validate()
-  ElMessage.success(isEdit.value ? '更新成功' : '录入成功')
-  dialogVisible.value = false
+  submitLoading.value = true
+  try {
+    if (isEdit.value) {
+      await updateEnterprise(form)
+      ElMessage.success('更新成功')
+    } else {
+      await addEnterprise(form)
+      ElMessage.success('新增成功')
+    }
+    dialogVisible.value = false
+    loadData()
+  } catch (error) {
+    console.error('提交失败:', error)
+  } finally {
+    submitLoading.value = false
+  }
 }
 
-const handleDelete = (row: CarbonRecord) => {
-  ElMessageBox.confirm(`确认删除 ${row.enterprise} 的核算记录吗？`, '提示', {
+const handleDelete = (row: any) => {
+  ElMessageBox.confirm(`确认删除企业"${row.enterpriseName}"吗？`, '提示', {
     confirmButtonText: '确认',
     cancelButtonText: '取消',
     type: 'warning'
-  }).then(() => {
-    ElMessage.success('删除成功')
-  })
+  }).then(async () => {
+    try {
+      await delEnterprise(row.enterpriseId)
+      ElMessage.success('删除成功')
+      loadData()
+    } catch (error) {
+      console.error('删除失败:', error)
+    }
+  }).catch(() => {})
 }
+
+onMounted(() => {
+  loadData()
+})
 </script>
 
 <style scoped lang="scss">
@@ -335,11 +437,6 @@ const handleDelete = (row: CarbonRecord) => {
 .header-left {
   display: flex;
   align-items: center;
-}
-
-.emission-value {
-  font-weight: 600;
-  color: $slate-800;
 }
 
 .pagination-wrapper {

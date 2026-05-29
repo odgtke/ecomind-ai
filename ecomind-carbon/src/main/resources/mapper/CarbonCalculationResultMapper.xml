@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ecomind.carbon.mapper.CarbonCalculationResultMapper">
+
+    <resultMap type="com.ecomind.carbon.domain.CarbonCalculationResult" id="CarbonCalculationResultResult">
+        <id property="resultId" column="result_id"/>
+        <result property="enterpriseId" column="enterprise_id"/>
+        <result property="scopeType" column="scope_type"/>
+        <result property="category" column="category"/>
+        <result property="subCategory" column="sub_category"/>
+        <result property="periodType" column="period_type"/>
+        <result property="periodStart" column="period_start"/>
+        <result property="periodEnd" column="period_end"/>
+        <result property="activityData" column="activity_data"/>
+        <result property="activityUnit" column="activity_unit"/>
+        <result property="emissionFactor" column="emission_factor"/>
+        <result property="factorUnit" column="factor_unit"/>
+        <result property="co2Emission" column="co2_emission"/>
+        <result property="ch4Emission" column="ch4_emission"/>
+        <result property="n2oEmission" column="n2o_emission"/>
+        <result property="totalCo2e" column="total_co2e"/>
+        <result property="uncertainty" column="uncertainty"/>
+        <result property="calculationMethod" column="calculation_method"/>
+        <result property="calculationStatus" column="calculation_status"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="remark" column="remark"/>
+    </resultMap>
+
+    <resultMap type="com.ecomind.carbon.domain.vo.CarbonDashboardSummary" id="DashboardSummaryResult">
+        <result property="scope1Total" column="scope1_total"/>
+        <result property="scope2Total" column="scope2_total"/>
+        <result property="scope3Total" column="scope3_total"/>
+        <result property="totalEmission" column="total_emission"/>
+        <result property="emissionIntensity" column="emission_intensity"/>
+        <result property="yoyChange" column="yoy_change"/>
+        <result property="momChange" column="mom_change"/>
+        <result property="reductionTargetRate" column="reduction_target_rate"/>
+        <result property="dataQualityScore" column="data_quality_score"/>
+        <result property="anomalyCount" column="anomaly_count"/>
+    </resultMap>
+
+    <resultMap type="com.ecomind.carbon.domain.vo.CarbonDashboardTrend" id="DashboardTrendResult">
+        <result property="periodDate" column="period_date"/>
+        <result property="periodLabel" column="period_label"/>
+        <result property="scope1Emission" column="scope1_emission"/>
+        <result property="scope2Emission" column="scope2_emission"/>
+        <result property="scope3Emission" column="scope3_emission"/>
+        <result property="totalEmission" column="total_emission"/>
+    </resultMap>
+
+    <sql id="selectResultVo">
+        select result_id, enterprise_id, scope_type, category, sub_category, period_type,
+               period_start, period_end, activity_data, activity_unit, emission_factor, factor_unit,
+               co2_emission, ch4_emission, n2o_emission, total_co2e, uncertainty,
+               calculation_method, calculation_status, create_by, create_time, update_by, update_time, remark
+        from carbon_calculation_result
+    </sql>
+
+    <select id="selectResultList" parameterType="com.ecomind.carbon.domain.CarbonCalculationResult" resultMap="CarbonCalculationResultResult">
+        <include refid="selectResultVo"/>
+        where 1=1
+        <if test="enterpriseId != null">
+            AND enterprise_id = #{enterpriseId}
+        </if>
+        <if test="scopeType != null and scopeType != ''">
+            AND scope_type = #{scopeType}
+        </if>
+        <if test="category != null and category != ''">
+            AND category = #{category}
+        </if>
+        <if test="calculationStatus != null and calculationStatus != ''">
+            AND calculation_status = #{calculationStatus}
+        </if>
+        <if test="periodType != null and periodType != ''">
+            AND period_type = #{periodType}
+        </if>
+        <if test="params.beginTime != null and params.beginTime != ''">
+            AND period_start &gt;= #{params.beginTime}
+        </if>
+        <if test="params.endTime != null and params.endTime != ''">
+            AND period_end &lt;= #{params.endTime}
+        </if>
+        order by period_start desc, scope_type
+    </select>
+
+    <select id="selectByEnterpriseAndPeriod" resultMap="CarbonCalculationResultResult">
+        <include refid="selectResultVo"/>
+        where enterprise_id = #{enterpriseId}
+        and period_start &gt;= #{startTime} and period_end &lt;= #{endTime}
+        order by period_start desc, scope_type
+    </select>
+
+    <select id="selectDashboardSummary" resultMap="DashboardSummaryResult">
+        select
+            sum(case when scope_type = 'Scope1' then total_co2e else 0 end) as scope1_total,
+            sum(case when scope_type = 'Scope2' then total_co2e else 0 end) as scope2_total,
+            sum(case when scope_type = 'Scope3' then total_co2e else 0 end) as scope3_total,
+            sum(total_co2e) as total_emission,
+            0 as emission_intensity,
+            0 as yoy_change,
+            0 as mom_change,
+            0 as reduction_target_rate,
+            0 as data_quality_score,
+            0 as anomaly_count
+        from carbon_calculation_result
+        where enterprise_id = #{enterpriseId}
+        <if test="periodType != null and periodType == 'monthly'">
+            and period_type = 'monthly'
+            and period_start &gt;= date_sub(curdate(), interval 12 month)
+        </if>
+        <if test="periodType != null and periodType == 'yearly'">
+            and period_type = 'yearly'
+            and period_start &gt;= date_sub(curdate(), interval 5 year)
+        </if>
+    </select>
+
+    <select id="selectTrendData" resultMap="DashboardTrendResult">
+        select
+            period_start as period_date,
+            date_format(period_start, '%Y-%m') as period_label,
+            sum(case when scope_type = 'Scope1' then total_co2e else 0 end) as scope1_emission,
+            sum(case when scope_type = 'Scope2' then total_co2e else 0 end) as scope2_emission,
+            sum(case when scope_type = 'Scope3' then total_co2e else 0 end) as scope3_emission,
+            sum(total_co2e) as total_emission
+        from carbon_calculation_result
+        where enterprise_id = #{enterpriseId}
+        group by period_start
+        order by period_start desc
+        limit #{limit}
+    </select>
+
+    <select id="selectScopeStructure" resultMap="CarbonCalculationResultResult">
+        select
+            scope_type,
+            sum(total_co2e) as total_co2e
+        from carbon_calculation_result
+        where enterprise_id = #{enterpriseId}
+        <if test="periodType != null and periodType != ''">
+            and period_type = #{periodType}
+        </if>
+        group by scope_type
+        order by scope_type
+    </select>
+
+    <insert id="insertResult" parameterType="com.ecomind.carbon.domain.CarbonCalculationResult" useGeneratedKeys="true" keyProperty="resultId">
+        insert into carbon_calculation_result(
+        <if test="enterpriseId != null">enterprise_id,</if>
+        <if test="scopeType != null and scopeType != ''">scope_type,</if>
+        <if test="category != null and category != ''">category,</if>
+        <if test="subCategory != null and subCategory != ''">sub_category,</if>
+        <if test="periodType != null and periodType != ''">period_type,</if>
+        <if test="periodStart != null">period_start,</if>
+        <if test="periodEnd != null">period_end,</if>
+        <if test="activityData != null">activity_data,</if>
+        <if test="activityUnit != null and activityUnit != ''">activity_unit,</if>
+        <if test="emissionFactor != null">emission_factor,</if>
+        <if test="factorUnit != null and factorUnit != ''">factor_unit,</if>
+        <if test="co2Emission != null">co2_emission,</if>
+        <if test="ch4Emission != null">ch4_emission,</if>
+        <if test="n2oEmission != null">n2o_emission,</if>
+        <if test="totalCo2e != null">total_co2e,</if>
+        <if test="uncertainty != null">uncertainty,</if>
+        <if test="calculationMethod != null and calculationMethod != ''">calculation_method,</if>
+        <if test="calculationStatus != null and calculationStatus != ''">calculation_status,</if>
+        <if test="createBy != null and createBy != ''">create_by,</if>
+        <if test="remark != null and remark != ''">remark,</if>
+        create_time
+        )values(
+        <if test="enterpriseId != null">#{enterpriseId},</if>
+        <if test="scopeType != null and scopeType != ''">#{scopeType},</if>
+        <if test="category != null and category != ''">#{category},</if>
+        <if test="subCategory != null and subCategory != ''">#{subCategory},</if>
+        <if test="periodType != null and periodType != ''">#{periodType},</if>
+        <if test="periodStart != null">#{periodStart},</if>
+        <if test="periodEnd != null">#{periodEnd},</if>
+        <if test="activityData != null">#{activityData},</if>
+        <if test="activityUnit != null and activityUnit != ''">#{activityUnit},</if>
+        <if test="emissionFactor != null">#{emissionFactor},</if>
+        <if test="factorUnit != null and factorUnit != ''">#{factorUnit},</if>
+        <if test="co2Emission != null">#{co2Emission},</if>
+        <if test="ch4Emission != null">#{ch4Emission},</if>
+        <if test="n2oEmission != null">#{n2oEmission},</if>
+        <if test="totalCo2e != null">#{totalCo2e},</if>
+        <if test="uncertainty != null">#{uncertainty},</if>
+        <if test="calculationMethod != null and calculationMethod != ''">#{calculationMethod},</if>
+        <if test="calculationStatus != null and calculationStatus != ''">#{calculationStatus},</if>
+        <if test="createBy != null and createBy != ''">#{createBy},</if>
+        <if test="remark != null and remark != ''">#{remark},</if>
+        sysdate()
+        )
+    </insert>
+
+    <insert id="batchInsertResult">
+        insert into carbon_calculation_result(enterprise_id, scope_type, category, sub_category,
+        period_type, period_start, period_end, activity_data, activity_unit, emission_factor,
+        factor_unit, co2_emission, ch4_emission, n2o_emission, total_co2e, uncertainty,
+        calculation_method, calculation_status, create_by, create_time, remark) values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.enterpriseId}, #{item.scopeType}, #{item.category}, #{item.subCategory},
+            #{item.periodType}, #{item.periodStart}, #{item.periodEnd}, #{item.activityData},
+            #{item.activityUnit}, #{item.emissionFactor}, #{item.factorUnit}, #{item.co2Emission},
+            #{item.ch4Emission}, #{item.n2oEmission}, #{item.totalCo2e}, #{item.uncertainty},
+            #{item.calculationMethod}, #{item.calculationStatus}, #{item.createBy}, sysdate(), #{item.remark})
+        </foreach>
+    </insert>
+
+    <update id="updateResult" parameterType="com.ecomind.carbon.domain.CarbonCalculationResult">
+        update carbon_calculation_result
+        <set>
+            <if test="scopeType != null and scopeType != ''">scope_type = #{scopeType},</if>
+            <if test="category != null and category != ''">category = #{category},</if>
+            <if test="subCategory != null and subCategory != ''">sub_category = #{subCategory},</if>
+            <if test="periodType != null and periodType != ''">period_type = #{periodType},</if>
+            <if test="periodStart != null">period_start = #{periodStart},</if>
+            <if test="periodEnd != null">period_end = #{periodEnd},</if>
+            <if test="activityData != null">activity_data = #{activityData},</if>
+            <if test="activityUnit != null and activityUnit != ''">activity_unit = #{activityUnit},</if>
+            <if test="emissionFactor != null">emission_factor = #{emissionFactor},</if>
+            <if test="factorUnit != null and factorUnit != ''">factor_unit = #{factorUnit},</if>
+            <if test="co2Emission != null">co2_emission = #{co2Emission},</if>
+            <if test="ch4Emission != null">ch4_emission = #{ch4Emission},</if>
+            <if test="n2oEmission != null">n2o_emission = #{n2oEmission},</if>
+            <if test="totalCo2e != null">total_co2e = #{totalCo2e},</if>
+            <if test="uncertainty != null">uncertainty = #{uncertainty},</if>
+            <if test="calculationMethod != null and calculationMethod != ''">calculation_method = #{calculationMethod},</if>
+            <if test="calculationStatus != null and calculationStatus != ''">calculation_status = #{calculationStatus},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        where result_id = #{resultId}
+    </update>
+
+    <update id="deleteResultById" parameterType="Long">
+        delete from carbon_calculation_result where result_id = #{resultId}
+    </update>
+
+    <update id="deleteResultByIds">
+        delete from carbon_calculation_result where result_id in
+        <foreach collection="array" item="resultId" open="(" separator="," close=")">
+            #{resultId}
+        </foreach>
+    </update>
+
+</mapper>

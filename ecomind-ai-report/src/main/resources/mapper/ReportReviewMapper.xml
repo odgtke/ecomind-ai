@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ecomind.ai.mapper.ReportReviewMapper">
+
+    <resultMap type="com.ecomind.ai.domain.ReportReview" id="ReportReviewResult">
+        <id property="reviewId" column="review_id"/>
+        <result property="taskId" column="task_id"/>
+        <result property="reviewStatus" column="review_status"/>
+        <result property="reviewer" column="reviewer"/>
+        <result property="reviewComment" column="review_comment"/>
+        <result property="complianceScore" column="compliance_score"/>
+        <result property="missingItems" column="missing_items"/>
+        <result property="riskItems" column="risk_items"/>
+        <result property="reviewTime" column="review_time"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="selectReviewVo">
+        select review_id, task_id, review_status, reviewer, review_comment,
+               compliance_score, missing_items, risk_items, review_time,
+               del_flag, create_by, create_time, update_by, update_time
+        from report_review
+    </sql>
+
+    <select id="selectReviewByTaskId" parameterType="Long" resultMap="ReportReviewResult">
+        <include refid="selectReviewVo"/>
+        where task_id = #{taskId} and del_flag = '0'
+        order by create_time desc
+    </select>
+
+    <select id="selectLatestReviewByTaskId" parameterType="Long" resultMap="ReportReviewResult">
+        <include refid="selectReviewVo"/>
+        where task_id = #{taskId} and del_flag = '0'
+        order by create_time desc limit 1
+    </select>
+
+    <insert id="insertReview" parameterType="com.ecomind.ai.domain.ReportReview" useGeneratedKeys="true" keyProperty="reviewId">
+        insert into report_review(
+        <if test="taskId != null">task_id,</if>
+        <if test="reviewStatus != null and reviewStatus != ''">review_status,</if>
+        <if test="reviewer != null and reviewer != ''">reviewer,</if>
+        <if test="reviewComment != null and reviewComment != ''">review_comment,</if>
+        <if test="complianceScore != null">compliance_score,</if>
+        <if test="missingItems != null and missingItems != ''">missing_items,</if>
+        <if test="riskItems != null and riskItems != ''">risk_items,</if>
+        <if test="reviewTime != null">review_time,</if>
+        <if test="createBy != null and createBy != ''">create_by,</if>
+        create_time
+        )values(
+        <if test="taskId != null">#{taskId},</if>
+        <if test="reviewStatus != null and reviewStatus != ''">#{reviewStatus},</if>
+        <if test="reviewer != null and reviewer != ''">#{reviewer},</if>
+        <if test="reviewComment != null and reviewComment != ''">#{reviewComment},</if>
+        <if test="complianceScore != null">#{complianceScore},</if>
+        <if test="missingItems != null and missingItems != ''">#{missingItems},</if>
+        <if test="riskItems != null and riskItems != ''">#{riskItems},</if>
+        <if test="reviewTime != null">#{reviewTime},</if>
+        <if test="createBy != null and createBy != ''">#{createBy},</if>
+        sysdate()
+        )
+    </insert>
+
+    <update id="updateReview" parameterType="com.ecomind.ai.domain.ReportReview">
+        update report_review
+        <set>
+            <if test="reviewStatus != null and reviewStatus != ''">review_status = #{reviewStatus},</if>
+            <if test="reviewer != null">reviewer = #{reviewer},</if>
+            <if test="reviewComment != null">review_comment = #{reviewComment},</if>
+            <if test="complianceScore != null">compliance_score = #{complianceScore},</if>
+            <if test="missingItems != null">missing_items = #{missingItems},</if>
+            <if test="riskItems != null">risk_items = #{riskItems},</if>
+            <if test="reviewTime != null">review_time = #{reviewTime},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where review_id = #{reviewId}
+    </update>
+
+</mapper>

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ecomind.carbon.mapper.CarbonCalculationDetailMapper">
+
+    <resultMap type="com.ecomind.carbon.domain.CarbonCalculationDetail" id="CarbonCalculationDetailResult">
+        <id property="detailId" column="detail_id"/>
+        <result property="resultId" column="result_id"/>
+        <result property="energyDataId" column="energy_data_id"/>
+        <result property="factorId" column="factor_id"/>
+        <result property="activityValue" column="activity_value"/>
+        <result property="emissionValue" column="emission_value"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <sql id="selectDetailVo">
+        select detail_id, result_id, energy_data_id, factor_id, activity_value, emission_value, create_time
+        from carbon_calculation_detail
+    </sql>
+
+    <select id="selectByResultId" parameterType="Long" resultMap="CarbonCalculationDetailResult">
+        <include refid="selectDetailVo"/>
+        where result_id = #{resultId}
+        order by detail_id
+    </select>
+
+    <select id="selectByEnergyDataId" parameterType="Long" resultMap="CarbonCalculationDetailResult">
+        <include refid="selectDetailVo"/>
+        where energy_data_id = #{energyDataId}
+    </select>
+
+    <insert id="batchInsertDetail">
+        insert into carbon_calculation_detail(result_id, energy_data_id, factor_id,
+        activity_value, emission_value, create_time) values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.resultId}, #{item.energyDataId}, #{item.factorId},
+            #{item.activityValue}, #{item.emissionValue}, sysdate())
+        </foreach>
+    </insert>
+
+    <insert id="insertDetail" parameterType="com.ecomind.carbon.domain.CarbonCalculationDetail" useGeneratedKeys="true" keyProperty="detailId">
+        insert into carbon_calculation_detail(
+        <if test="resultId != null">result_id,</if>
+        <if test="energyDataId != null">energy_data_id,</if>
+        <if test="factorId != null">factor_id,</if>
+        <if test="activityValue != null">activity_value,</if>
+        <if test="emissionValue != null">emission_value,</if>
+        create_time
+        )values(
+        <if test="resultId != null">#{resultId},</if>
+        <if test="energyDataId != null">#{energyDataId},</if>
+        <if test="factorId != null">#{factorId},</if>
+        <if test="activityValue != null">#{activityValue},</if>
+        <if test="emissionValue != null">#{emissionValue},</if>
+        sysdate()
+        )
+    </insert>
+
+    <update id="deleteDetailById" parameterType="Long">
+        delete from carbon_calculation_detail where detail_id = #{detailId}
+    </update>
+
+    <update id="deleteDetailByResultId" parameterType="Long">
+        delete from carbon_calculation_detail where result_id = #{resultId}
+    </update>
+
+</mapper>

@@ -33,7 +33,7 @@ services:
   redis:
     image: redis:7.2-alpine
     container_name: ecomind-redis
-    command: redis-server --requirepass Ecomind@2026 --appendonly yes
+    command: redis-server --appendonly yes
     volumes:
       - redis_data:/data
     ports:

@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ecomind.carbon.mapper.CarbonEnergyDataMapper">
+
+    <resultMap type="com.ecomind.carbon.domain.CarbonEnergyData" id="CarbonEnergyDataResult">
+        <id property="dataId" column="data_id"/>
+        <result property="enterpriseId" column="enterprise_id"/>
+        <result property="sourceId" column="source_id"/>
+        <result property="dataSource" column="data_source"/>
+        <result property="sourceDeviceId" column="source_device_id"/>
+        <result property="energyType" column="energy_type"/>
+        <result property="meterReading" column="meter_reading"/>
+        <result property="unit" column="unit"/>
+        <result property="readingTime" column="reading_time"/>
+        <result property="batchNo" column="batch_no"/>
+        <result property="dataQuality" column="data_quality"/>
+        <result property="confidence" column="confidence"/>
+        <result property="status" column="status"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="remark" column="remark"/>
+    </resultMap>
+
+    <sql id="selectEnergyDataVo">
+        select data_id, enterprise_id, source_id, data_source, source_device_id, energy_type,
+               meter_reading, unit, reading_time, batch_no, data_quality, confidence, status, del_flag,
+               create_by, create_time, update_by, update_time, remark
+        from carbon_energy_data
+    </sql>
+
+    <select id="selectEnergyDataList" parameterType="com.ecomind.carbon.domain.CarbonEnergyData" resultMap="CarbonEnergyDataResult">
+        <include refid="selectEnergyDataVo"/>
+        where del_flag = '0'
+        <if test="enterpriseId != null">
+            AND enterprise_id = #{enterpriseId}
+        </if>
+        <if test="energyType != null and energyType != ''">
+            AND energy_type = #{energyType}
+        </if>
+        <if test="dataSource != null and dataSource != ''">
+            AND data_source = #{dataSource}
+        </if>
+        <if test="dataQuality != null and dataQuality != ''">
+            AND data_quality = #{dataQuality}
+        </if>
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        <if test="params.beginTime != null and params.beginTime != ''">
+            AND date_format(reading_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+        </if>
+        <if test="params.endTime != null and params.endTime != ''">
+            AND date_format(reading_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+        </if>
+        order by reading_time desc
+    </select>
+
+    <select id="selectByEnterpriseAndPeriod" resultMap="CarbonEnergyDataResult">
+        <include refid="selectEnergyDataVo"/>
+        where del_flag = '0' and enterprise_id = #{enterpriseId}
+        and reading_time &gt;= #{startTime} and reading_time &lt;= #{endTime}
+        order by reading_time asc
+    </select>
+
+    <select id="selectByBatchNo" resultMap="CarbonEnergyDataResult">
+        <include refid="selectEnergyDataVo"/>
+        where del_flag = '0' and batch_no = #{batchNo}
+        order by reading_time asc
+    </select>
+
+    <insert id="batchInsertEnergyData">
+        insert into carbon_energy_data(enterprise_id, source_id, data_source, source_device_id,
+        energy_type, meter_reading, unit, reading_time, batch_no, data_quality, confidence,
+        create_by, create_time, remark) values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.enterpriseId}, #{item.sourceId}, #{item.dataSource}, #{item.sourceDeviceId},
+            #{item.energyType}, #{item.meterReading}, #{item.unit}, #{item.readingTime},
+            #{item.batchNo}, #{item.dataQuality}, #{item.confidence}, #{item.createBy}, sysdate(), #{item.remark})
+        </foreach>
+    </insert>
+
+    <insert id="insertEnergyData" parameterType="com.ecomind.carbon.domain.CarbonEnergyData" useGeneratedKeys="true" keyProperty="dataId">
+        insert into carbon_energy_data(
+        <if test="enterpriseId != null">enterprise_id,</if>
+        <if test="sourceId != null">source_id,</if>
+        <if test="dataSource != null and dataSource != ''">data_source,</if>
+        <if test="sourceDeviceId != null and sourceDeviceId != ''">source_device_id,</if>
+        <if test="energyType != null and energyType != ''">energy_type,</if>
+        <if test="meterReading != null">meter_reading,</if>
+        <if test="unit != null and unit != ''">unit,</if>
+        <if test="readingTime != null">reading_time,</if>
+        <if test="batchNo != null and batchNo != ''">batch_no,</if>
+        <if test="dataQuality != null and dataQuality != ''">data_quality,</if>
+        <if test="confidence != null">confidence,</if>
+        <if test="status != null and status != ''">status,</if>
+        <if test="createBy != null and createBy != ''">create_by,</if>
+        <if test="remark != null and remark != ''">remark,</if>
+        create_time
+        )values(
+        <if test="enterpriseId != null">#{enterpriseId},</if>
+        <if test="sourceId != null">#{sourceId},</if>
+        <if test="dataSource != null and dataSource != ''">#{dataSource},</if>
+        <if test="sourceDeviceId != null and sourceDeviceId != ''">#{sourceDeviceId},</if>
+        <if test="energyType != null and energyType != ''">#{energyType},</if>
+        <if test="meterReading != null">#{meterReading},</if>
+        <if test="unit != null and unit != ''">#{unit},</if>
+        <if test="readingTime != null">#{readingTime},</if>
+        <if test="batchNo != null and batchNo != ''">#{batchNo},</if>
+        <if test="dataQuality != null and dataQuality != ''">#{dataQuality},</if>
+        <if test="confidence != null">#{confidence},</if>
+        <if test="status != null and status != ''">#{status},</if>
+        <if test="createBy != null and createBy != ''">#{createBy},</if>
+        <if test="remark != null and remark != ''">#{remark},</if>
+        sysdate()
+        )
+    </insert>
+
+    <update id="updateEnergyData" parameterType="com.ecomind.carbon.domain.CarbonEnergyData">
+        update carbon_energy_data
+        <set>
+            <if test="sourceId != null">source_id = #{sourceId},</if>
+            <if test="dataSource != null and dataSource != ''">data_source = #{dataSource},</if>
+            <if test="sourceDeviceId != null">source_device_id = #{sourceDeviceId},</if>
+            <if test="energyType != null and energyType != ''">energy_type = #{energyType},</if>
+            <if test="meterReading != null">meter_reading = #{meterReading},</if>
+            <if test="unit != null and unit != ''">unit = #{unit},</if>
+            <if test="readingTime != null">reading_time = #{readingTime},</if>
+            <if test="dataQuality != null and dataQuality != ''">data_quality = #{dataQuality},</if>
+            <if test="confidence != null">confidence = #{confidence},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        where data_id = #{dataId}
+    </update>
+
+    <update id="deleteEnergyDataById" parameterType="Long">
+        update carbon_energy_data set del_flag = '2' where data_id = #{dataId}
+    </update>
+
+    <update id="deleteEnergyDataByIds">
+        update carbon_energy_data set del_flag = '2' where data_id in
+        <foreach collection="array" item="dataId" open="(" separator="," close=")">
+            #{dataId}
+        </foreach>
+    </update>
+
+</mapper>

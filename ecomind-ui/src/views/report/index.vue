@@ -9,7 +9,7 @@
         <div class="ai-content">
           <h3>EcoMind AI 智能报告助手</h3>
           <p>基于大语言模型和碳核算数据，自动生成符合 GRI、TCFD、CDP 等国际标准的企业碳排放披露报告</p>
-          <el-button type="primary" :icon="DocumentAdd" size="large" @click="showCreateDialog = true">
+          <el-button type="primary" :icon="DocumentAdd" size="large" @click="handleCreateReport">
             新建 AI 报告
           </el-button>
         </div>
@@ -21,74 +21,76 @@
       <template #header>
         <div class="card-header">
           <span>报告列表</span>
-          <el-radio-group v-model="filterStatus" size="small">
-            <el-radio-button label="all">全部</el-radio-button>
-            <el-radio-button label="completed">已完成</el-radio-button>
-            <el-radio-button label="generating">生成中</el-radio-button>
-            <el-radio-button label="draft">草稿</el-radio-button>
-          </el-radio-group>
+          <div class="header-actions">
+            <el-radio-group v-model="filterStatus" size="small">
+              <el-radio-button value="all">全部</el-radio-button>
+              <el-radio-button value="2">已完成</el-radio-button>
+              <el-radio-button value="1">生成中</el-radio-button>
+              <el-radio-button value="0">待生成</el-radio-button>
+            </el-radio-group>
+            <el-button :icon="Refresh" circle @click="loadReportList" />
+          </div>
         </div>
       </template>
 
-      <el-empty v-if="filteredReports.length === 0" description="暂无报告" />
-
-      <div v-else class="report-grid">
-        <el-card
-          v-for="report in filteredReports"
-          :key="report.id"
-          shadow="hover"
-          class="report-item"
-        >
-          <div class="report-header">
-            <el-tag size="small" :type="getStatusType(report.status)" effect="light">
-              {{ report.status }}
+      <el-table
+        v-loading="loading"
+        :data="reportList"
+        style="width: 100%"
+        @selection-change="handleSelectionChange"
+      >
+        <el-table-column type="selection" width="55" />
+        <el-table-column label="任务名称" prop="taskName" min-width="180" show-overflow-tooltip />
+        <el-table-column label="报告类型" prop="taskType" width="120">
+          <template #default="{ row }">
+            {{ getTaskTypeText(row.taskType) }}
+          </template>
+        </el-table-column>
+        <el-table-column label="报告年度" prop="reportYear" width="100" align="center" />
+        <el-table-column label="任务状态" prop="taskStatus" width="100" align="center">
+          <template #default="{ row }">
+            <el-tag :type="getStatusType(row.taskStatus)" size="small">
+              {{ getStatusText(row.taskStatus) }}
             </el-tag>
-            <el-dropdown trigger="click">
-              <el-button link>
-                <el-icon><MoreFilled /></el-icon>
-              </el-button>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item :icon="View">查看详情</el-dropdown-item>
-                  <el-dropdown-item :icon="Download">下载 PDF</el-dropdown-item>
-                  <el-dropdown-item :icon="Edit">编辑</el-dropdown-item>
-                  <el-dropdown-item divided :icon="Delete" @click="handleDelete(report)">删除</el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
-          </div>
-
-          <div class="report-body">
-            <h4 class="report-title">{{ report.name }}</h4>
-            <div class="report-meta">
-              <span class="meta-item">
-                <el-icon><CollectionTag /></el-icon>
-                {{ report.standard }}
-              </span>
-              <span class="meta-item">
-                <el-icon><Clock /></el-icon>
-                {{ report.updateTime }}
-              </span>
-            </div>
-          </div>
-
-          <div class="report-footer">
+          </template>
+        </el-table-column>
+        <el-table-column label="进度" prop="progress" width="150" align="center">
+          <template #default="{ row }">
             <el-progress
-              v-if="report.status === '生成中'"
-              :percentage="report.progress"
-              :status="report.progress === 100 ? 'success' : undefined"
-              :stroke-width="6"
+              :percentage="row.progress || 0"
+              :status="row.taskStatus === '2' ? 'success' : undefined"
+              :stroke-width="8"
             />
-            <div v-else class="report-actions">
-              <el-button link type="primary" size="small">
-                <el-icon><View /></el-icon>预览
-              </el-button>
-              <el-button link type="primary" size="small">
-                <el-icon><Download /></el-icon>下载
-              </el-button>
-            </div>
-          </div>
-        </el-card>
+          </template>
+        </el-table-column>
+        <el-table-column label="AI 模型" prop="aiModel" width="120" show-overflow-tooltip />
+        <el-table-column label="创建时间" prop="createTime" width="160" align="center" />
+        <el-table-column label="操作" width="200" align="center" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" size="small" @click="handleViewDetail(row.taskId)">
+              查看详情
+            </el-button>
+            <el-button link type="primary" size="small" @click="handleViewContent(row.taskId)" :disabled="row.taskStatus !== '2'">
+              查看内容
+            </el-button>
+            <el-button link type="danger" size="small" @click="handleDelete(row.taskId)">
+              删除
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <!-- 分页 -->
+      <div class="pagination-container">
+        <el-pagination
+          v-model:current-page="queryParams.pageNum"
+          v-model:page-size="queryParams.pageSize"
+          :total="total"
+          :page-sizes="[10, 20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="loadReportList"
+          @current-change="loadReportList"
+        />
       </div>
     </el-card>
 
@@ -96,157 +98,299 @@
     <el-dialog
       v-model="showCreateDialog"
       title="新建 AI 智能报告"
-      width="600px"
+      width="700px"
       destroy-on-close
+      :close-on-click-modal="false"
     >
-      <el-steps :active="activeStep" simple finish-status="success">
-        <el-step title="选择模板" />
-        <el-step title="配置数据" />
-        <el-step title="生成报告" />
-      </el-steps>
-
-      <div v-if="activeStep === 0" class="step-content">
+      <el-form
+        ref="formRef"
+        :model="createForm"
+        :rules="formRules"
+        label-width="100px"
+      >
+        <el-form-item label="报告名称" prop="taskName">
+          <el-input v-model="createForm.taskName" placeholder="例如：2026年Q2碳排放披露报告" />
+        </el-form-item>
+        <el-form-item label="报告类型" prop="taskType">
+          <el-select v-model="createForm.taskType" placeholder="请选择报告类型" style="width: 100%">
+            <el-option label="碳排放报告" value="1" />
+            <el-option label="ESG 报告" value="2" />
+            <el-option label="减排计划" value="3" />
+            <el-option label="供应链分析" value="4" />
+            <el-option label="其他" value="5" />
+          </el-select>
+        </el-form-item>
         <el-row :gutter="16">
-          <el-col :span="12" v-for="tpl in templates" :key="tpl.id">
-            <div
-              class="template-card"
-              :class="{ active: selectedTemplate === tpl.id }"
-              @click="selectedTemplate = tpl.id"
-            >
-              <el-icon :size="32" :color="selectedTemplate === tpl.id ? '#16A34A' : '#94A3B8'">
-                <Document />
-              </el-icon>
-              <h4>{{ tpl.name }}</h4>
-              <p>{{ tpl.desc }}</p>
-            </div>
+          <el-col :span="12">
+            <el-form-item label="报告年度" prop="reportYear">
+              <el-date-picker
+                v-model="yearValue"
+                type="year"
+                placeholder="选择年度"
+                style="width: 100%"
+                value-format="YYYY"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="报告格式" prop="reportFormat">
+              <el-select v-model="createForm.reportFormat" placeholder="选择格式" style="width: 100%">
+                <el-option label="PDF" value="PDF" />
+                <el-option label="Word" value="Word" />
+                <el-option label="HTML" value="HTML" />
+              </el-select>
+            </el-form-item>
           </el-col>
         </el-row>
-      </div>
-
-      <div v-else-if="activeStep === 1" class="step-content">
-        <el-form label-width="100px">
-          <el-form-item label="报告名称">
-            <el-input v-model="createForm.name" placeholder="例如：2026年Q2碳排放披露报告" />
-          </el-form-item>
-          <el-form-item label="核算周期">
-            <el-date-picker
-              v-model="createForm.period"
-              type="daterange"
-              range-separator="至"
-              start-placeholder="开始日期"
-              end-placeholder="结束日期"
-              style="width: 100%;"
+        <el-form-item label="企业名称" prop="orgId">
+          <el-select v-model="createForm.orgId" placeholder="选择企业" style="width: 100%">
+            <el-option
+              v-for="org in orgList"
+              :key="org.enterpriseId"
+              :label="org.enterpriseName"
+              :value="org.enterpriseId"
             />
-          </el-form-item>
-          <el-form-item label="核算企业">
-            <el-select v-model="createForm.enterprises" multiple placeholder="选择核算企业" style="width: 100%;">
-              <el-option label="某某制造集团" value="1" />
-              <el-option label="某某科技有限公司" value="2" />
-              <el-option label="某某物流股份" value="3" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="披露标准">
-            <el-checkbox-group v-model="createForm.standards">
-              <el-checkbox label="GRI">GRI Standards</el-checkbox>
-              <el-checkbox label="TCFD">TCFD</el-checkbox>
-              <el-checkbox label="CDP">CDP</el-checkbox>
-              <el-checkbox label="ISSB">ISSB</el-checkbox>
-            </el-checkbox-group>
-          </el-form-item>
-        </el-form>
-      </div>
-
-      <div v-else class="step-content generating">
-        <el-result
-          icon="success"
-          title="报告生成中"
-          sub-title="AI 正在分析碳核算数据并生成报告，请稍候..."
-        >
-          <template #icon>
-            <el-icon :size="60" color="#22C55E" class="generating-icon"><Loading /></el-icon>
-          </template>
-        </el-result>
-      </div>
-
+          </el-select>
+        </el-form-item>
+        <el-form-item label="数据范围" prop="dataScope">
+          <el-input v-model="createForm.dataScope" type="textarea" placeholder="例如：范围一、范围二、范围三" />
+        </el-form-item>
+        <el-form-item label="报告模板" prop="templateId">
+          <el-select v-model="createForm.templateId" placeholder="选择模板" style="width: 100%">
+            <el-option
+              v-for="tpl in templateList"
+              :key="tpl.templateId"
+              :label="tpl.templateName"
+              :value="tpl.templateId"
+            >
+              <span>{{ tpl.templateName }}</span>
+              <span style="color: #8492a6; font-size: 13px; margin-left: 8px">
+                {{ tpl.standardType }}
+              </span>
+            </el-option>
+          </el-select>
+        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="语言" prop="language">
+              <el-select v-model="createForm.language" placeholder="选择语言" style="width: 100%">
+                <el-option label="简体中文" value="zh-CN" />
+                <el-option label="English" value="en-US" />
+                <el-option label="日本語" value="ja-JP" />
+                <el-option label="Français" value="fr-FR" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="AI 模型" prop="aiModel">
+              <el-select v-model="createForm.aiModel" placeholder="选择模型" style="width: 100%">
+                <el-option label="GPT-4" value="gpt-4" />
+                <el-option label="GPT-3.5" value="gpt-3.5-turbo" />
+                <el-option label="Claude 3" value="claude-3" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
       <template #footer>
-        <el-button v-if="activeStep > 0" @click="activeStep--">上一步</el-button>
-        <el-button v-if="activeStep < 2" type="primary" @click="activeStep++">下一步</el-button>
-        <el-button v-else type="primary" @click="handleCreate">确认生成</el-button>
+        <el-button @click="showCreateDialog = false">取消</el-button>
+        <el-button type="primary" :loading="submitLoading" @click="handleSubmitCreate">
+          确认生成
+        </el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref, computed } from 'vue'
+<script setup>
+import { ref, reactive, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Cpu, DocumentAdd, Refresh } from '@element-plus/icons-vue'
 import {
-  Cpu, DocumentAdd, View, Download, Edit, Delete,
-  MoreFilled, CollectionTag, Clock, Document, Loading
-} from '@element-plus/icons-vue'
-import type { ReportItem } from '@/types'
+  listReportTask,
+  createReportTask,
+  delReportTask,
+  listReportTemplate
+} from '@/api/report/task'
+import { listEnterprise } from '@/api/carbon/enterprise'
 
-const filterStatus = ref('all')
+const router = useRouter()
+const loading = ref(false)
+const submitLoading = ref(false)
 const showCreateDialog = ref(false)
-const activeStep = ref(0)
-const selectedTemplate = ref(1)
+const formRef = ref(null)
+const filterStatus = ref('all')
+const reportList = ref([])
+const total = ref(0)
+const templateList = ref([])
+const orgList = ref([])
+const yearValue = ref(new Date().getFullYear().toString())
+
+const queryParams = reactive({
+  pageNum: 1,
+  pageSize: 10,
+  taskStatus: undefined
+})
 
 const createForm = ref({
-  name: '',
-  period: [],
-  enterprises: [],
-  standards: ['GRI']
+  taskName: '',
+  taskType: '1',
+  reportYear: new Date().getFullYear(),
+  orgId: undefined,
+  dataScope: '',
+  templateId: undefined,
+  reportFormat: 'PDF',
+  language: 'zh-CN',
+  aiModel: 'gpt-4'
 })
 
-const templates = [
-  { id: 1, name: '碳排放披露报告', desc: '符合 GRI 305 标准的企业碳排放披露报告' },
-  { id: 2, name: 'ESG 综合报告', desc: '涵盖环境、社会和治理的综合可持续发展报告' },
-  { id: 3, name: 'TCFD 气候报告', desc: '基于 TCFD 建议的气候相关财务信息披露' },
-  { id: 4, name: 'CDP 问卷回复', desc: 'CDP 碳披露项目标准问卷自动回复' }
-]
+const formRules = {
+  taskName: [{ required: true, message: '请输入报告名称', trigger: 'blur' }],
+  taskType: [{ required: true, message: '请选择报告类型', trigger: 'change' }],
+  reportYear: [{ required: true, message: '请选择报告年度', trigger: 'change' }],
+  orgId: [{ required: true, message: '请选择企业', trigger: 'change' }],
+  templateId: [{ required: true, message: '请选择报告模板', trigger: 'change' }],
+  reportFormat: [{ required: true, message: '请选择报告格式', trigger: 'change' }]
+}
 
-const reportList = ref<(ReportItem & { progress?: number })[]>([
-  { id: 1, name: '2026年Q1碳排放披露报告', standard: 'GRI 305', status: '已完成', createTime: '2026-04-15', updateTime: '2026-04-20', progress: 100 },
-  { id: 2, name: '2025年度ESG综合报告', standard: 'TCFD + GRI', status: '已完成', createTime: '2026-01-10', updateTime: '2026-02-28', progress: 100 },
-  { id: 3, name: '2026年Q2碳排放披露报告', standard: 'GRI 305', status: '生成中', createTime: '2026-05-20', updateTime: '2026-05-20', progress: 65 },
-  { id: 4, name: 'CDP 2026年度问卷回复', standard: 'CDP', status: '草稿', createTime: '2026-05-18', updateTime: '2026-05-18', progress: 0 }
-])
-
-const filteredReports = computed(() => {
-  if (filterStatus.value === 'all') return reportList.value
-  const map: Record<string, string> = {
-    completed: '已完成',
-    generating: '生成中',
-    draft: '草稿'
+// 状态文本映射
+const getTaskTypeText = (type) => {
+  const map = {
+    '1': '碳排放报告',
+    '2': 'ESG 报告',
+    '3': '减排计划',
+    '4': '供应链分析',
+    '5': '其他'
   }
-  return reportList.value.filter(r => r.status === map[filterStatus.value])
-})
+  return map[type] || '未知'
+}
 
-const getStatusType = (status: string) => {
-  const map: Record<string, string> = {
-    '已完成': 'success',
-    '生成中': 'primary',
-    '草稿': 'info'
+const getStatusText = (status) => {
+  const map = {
+    '0': '待生成',
+    '1': '生成中',
+    '2': '已完成',
+    '3': '失败'
+  }
+  return map[status] || '未知'
+}
+
+const getStatusType = (status) => {
+  const map = {
+    '0': 'info',
+    '1': 'primary',
+    '2': 'success',
+    '3': 'danger'
   }
   return map[status] || 'info'
 }
 
-const handleCreate = () => {
-  ElMessage.success('报告生成任务已提交')
-  showCreateDialog.value = false
-  activeStep.value = 0
+// 加载报告列表
+const loadReportList = async () => {
+  loading.value = true
+  try {
+    const params = { ...queryParams }
+    if (filterStatus.value !== 'all') {
+      params.taskStatus = filterStatus.value
+    }
+    const res = await listReportTask(params)
+    reportList.value = res.data.records || res.data || []
+    total.value = res.data.total || 0
+  } catch (error) {
+    console.error('加载报告列表失败:', error)
+  } finally {
+    loading.value = false
+  }
 }
 
-const handleDelete = (report: ReportItem) => {
-  ElMessageBox.confirm(`确认删除报告 "${report.name}" 吗？`, '提示', {
+// 加载模板列表
+const loadTemplateList = async () => {
+  try {
+    const res = await listReportTemplate({ pageNum: 1, pageSize: 100 })
+    templateList.value = res.data.records || res.data || []
+  } catch (error) {
+    console.error('加载模板列表失败:', error)
+  }
+}
+
+// 加载企业列表
+const loadOrgList = async () => {
+  try {
+    const res = await listEnterprise({ pageNum: 1, pageSize: 100 })
+    orgList.value = res.data.rows || res.data || []
+  } catch (error) {
+    console.error('加载企业列表失败:', error)
+  }
+}
+
+// 创建报告
+const handleCreateReport = () => {
+  showCreateDialog.value = true
+  loadTemplateList()
+  loadOrgList()
+}
+
+// 提交创建
+const handleSubmitCreate = async () => {
+  if (!formRef.value) return
+
+  await formRef.value.validate(async (valid) => {
+    if (!valid) return
+
+    submitLoading.value = true
+    try {
+      const data = {
+        ...createForm.value,
+        reportYear: parseInt(yearValue.value)
+      }
+      await createReportTask(data)
+      ElMessage.success('报告生成任务已提交')
+      showCreateDialog.value = false
+      loadReportList()
+    } catch (error) {
+      console.error('创建报告失败:', error)
+    } finally {
+      submitLoading.value = false
+    }
+  })
+}
+
+// 查看详情
+const handleViewDetail = (taskId) => {
+  router.push({ path: '/report/detail', query: { taskId } })
+}
+
+// 查看内容
+const handleViewContent = (taskId) => {
+  router.push({ path: '/report/content', query: { taskId } })
+}
+
+// 删除报告
+const handleDelete = (taskId) => {
+  ElMessageBox.confirm('确认删除该报告任务吗？', '提示', {
     confirmButtonText: '确认',
     cancelButtonText: '取消',
     type: 'warning'
-  }).then(() => {
-    reportList.value = reportList.value.filter(r => r.id !== report.id)
-    ElMessage.success('删除成功')
+  }).then(async () => {
+    try {
+      await delReportTask(taskId)
+      ElMessage.success('删除成功')
+      loadReportList()
+    } catch (error) {
+      console.error('删除失败:', error)
+    }
   })
 }
+
+// 多选
+const handleSelectionChange = (selection) => {
+  // 处理多选逻辑
+}
+
+onMounted(() => {
+  loadReportList()
+})
 </script>
 
 <style scoped lang="scss">
@@ -318,110 +462,21 @@ const handleDelete = (report: ReportItem) => {
   }
 }
 
-.report-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 20px;
-}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 
-.report-item {
-  border-radius: $radius-lg;
-  border: 1px solid $slate-200;
-  transition: all 0.2s ease;
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: $shadow-lg;
-  }
-
-  :deep(.el-card__body) {
-    padding: 20px;
-  }
-
-  .report-header {
+  .header-actions {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 16px;
-  }
-
-  .report-title {
-    font-size: 16px;
-    font-weight: 600;
-    color: $slate-800;
-    margin: 0 0 12px;
-    line-height: 1.4;
-  }
-
-  .report-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-
-    .meta-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      color: $slate-500;
-    }
-  }
-
-  .report-footer {
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid $slate-100;
-  }
-
-  .report-actions {
-    display: flex;
     gap: 16px;
   }
 }
 
-.step-content {
-  padding: 24px 0;
-
-  &.generating {
-    text-align: center;
-
-    .generating-icon {
-      animation: spin 2s linear infinite;
-    }
-  }
-}
-
-.template-card {
-  border: 2px solid $slate-200;
-  border-radius: $radius-lg;
-  padding: 24px;
-  text-align: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  margin-bottom: 16px;
-
-  &:hover, &.active {
-    border-color: $green-500;
-    background: #F0FDF4;
-  }
-
-  h4 {
-    font-size: 15px;
-    font-weight: 600;
-    color: $slate-800;
-    margin: 12px 0 8px;
-  }
-
-  p {
-    font-size: 13px;
-    color: $slate-500;
-    margin: 0;
-    line-height: 1.5;
-  }
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+.pagination-container {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
 }
 </style>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ecomind.ai.mapper.AiReportContentMapper">
+
+    <resultMap type="com.ecomind.ai.domain.AiReportContent" id="AiReportContentResult">
+        <id property="contentId" column="content_id"/>
+        <result property="taskId" column="task_id"/>
+        <result property="chapterNo" column="chapter_no"/>
+        <result property="chapterTitle" column="chapter_title"/>
+        <result property="chapterContent" column="chapter_content"/>
+        <result property="chartsData" column="charts_data"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="selectContentVo">
+        select content_id, task_id, chapter_no, chapter_title, chapter_content,
+               charts_data, del_flag, create_by, create_time, update_by, update_time
+        from ai_report_content
+    </sql>
+
+    <select id="selectContentByTaskId" parameterType="Long" resultMap="AiReportContentResult">
+        <include refid="selectContentVo"/>
+        where task_id = #{taskId} and del_flag = '0'
+        order by chapter_no asc
+    </select>
+
+    <insert id="batchInsertContent">
+        insert into ai_report_content(task_id, chapter_no, chapter_title, chapter_content, charts_data, create_by, create_time)
+        values
+        <foreach collection="contents" item="content" separator=",">
+            (#{content.taskId}, #{content.chapterNo}, #{content.chapterTitle},
+             #{content.chapterContent}, #{content.chartsData}, #{content.createBy}, sysdate())
+        </foreach>
+    </insert>
+
+    <insert id="insertContent" parameterType="com.ecomind.ai.domain.AiReportContent" useGeneratedKeys="true" keyProperty="contentId">
+        insert into ai_report_content(
+        <if test="taskId != null">task_id,</if>
+        <if test="chapterNo != null">chapter_no,</if>
+        <if test="chapterTitle != null and chapterTitle != ''">chapter_title,</if>
+        <if test="chapterContent != null and chapterContent != ''">chapter_content,</if>
+        <if test="chartsData != null and chartsData != ''">charts_data,</if>
+        <if test="createBy != null and createBy != ''">create_by,</if>
+        create_time
+        )values(
+        <if test="taskId != null">#{taskId},</if>
+        <if test="chapterNo != null">#{chapterNo},</if>
+        <if test="chapterTitle != null and chapterTitle != ''">#{chapterTitle},</if>
+        <if test="chapterContent != null and chapterContent != ''">#{chapterContent},</if>
+        <if test="chartsData != null and chartsData != ''">#{chartsData},</if>
+        <if test="createBy != null and createBy != ''">#{createBy},</if>
+        sysdate()
+        )
+    </insert>
+
+    <update id="updateContent" parameterType="com.ecomind.ai.domain.AiReportContent">
+        update ai_report_content
+        <set>
+            <if test="chapterTitle != null and chapterTitle != ''">chapter_title = #{chapterTitle},</if>
+            <if test="chapterContent != null">chapter_content = #{chapterContent},</if>
+            <if test="chartsData != null">charts_data = #{chartsData},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where content_id = #{contentId}
+    </update>
+
+    <update id="deleteContentByTaskId" parameterType="Long">
+        update ai_report_content set del_flag = '2' where task_id = #{taskId}
+    </update>
+
+</mapper>

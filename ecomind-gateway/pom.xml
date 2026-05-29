@@ -14,6 +14,12 @@
     <description>EcoMind AI 网关服务</description>
 
     <dependencies>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
         <!-- Spring Cloud Gateway -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
@@ -58,10 +64,6 @@
         <dependency>
             <groupId>com.ecomind</groupId>
             <artifactId>ecomind-common-core</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.ecomind</groupId>
-            <artifactId>ecomind-common-security</artifactId>
         </dependency>
     </dependencies>
 

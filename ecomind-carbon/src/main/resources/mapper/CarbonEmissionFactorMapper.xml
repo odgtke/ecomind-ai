@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ecomind.carbon.mapper.CarbonEmissionFactorMapper">
+
+    <resultMap type="com.ecomind.carbon.domain.CarbonEmissionFactor" id="CarbonEmissionFactorResult">
+        <id property="factorId" column="factor_id"/>
+        <result property="factorCode" column="factor_code"/>
+        <result property="factorName" column="factor_name"/>
+        <result property="category" column="category"/>
+        <result property="subCategory" column="sub_category"/>
+        <result property="scopeType" column="scope_type"/>
+        <result property="unit" column="unit"/>
+        <result property="factorValue" column="factor_value"/>
+        <result property="source" column="source"/>
+        <result property="region" column="region"/>
+        <result property="year" column="year"/>
+        <result property="uncertainty" column="uncertainty"/>
+        <result property="status" column="status"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="remark" column="remark"/>
+    </resultMap>
+
+    <sql id="selectFactorVo">
+        select factor_id, factor_code, factor_name, category, sub_category, scope_type, unit,
+               factor_value, source, region, year, uncertainty, status, del_flag,
+               create_by, create_time, update_by, update_time, remark
+        from carbon_emission_factor
+    </sql>
+
+    <select id="selectFactorList" parameterType="com.ecomind.carbon.domain.CarbonEmissionFactor" resultMap="CarbonEmissionFactorResult">
+        <include refid="selectFactorVo"/>
+        where del_flag = '0'
+        <if test="factorName != null and factorName != ''">
+            AND factor_name like concat('%', #{factorName}, '%')
+        </if>
+        <if test="factorCode != null and factorCode != ''">
+            AND factor_code = #{factorCode}
+        </if>
+        <if test="category != null and category != ''">
+            AND category = #{category}
+        </if>
+        <if test="subCategory != null and subCategory != ''">
+            AND sub_category = #{subCategory}
+        </if>
+        <if test="scopeType != null and scopeType != ''">
+            AND scope_type = #{scopeType}
+        </if>
+        <if test="region != null and region != ''">
+            AND region = #{region}
+        </if>
+        <if test="year != null">
+            AND year = #{year}
+        </if>
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        order by category, sub_category, year desc
+    </select>
+
+    <select id="selectBestMatchFactor" resultMap="CarbonEmissionFactorResult">
+        <include refid="selectFactorVo"/>
+        where del_flag = '0' and status = '0'
+        and category = #{energyType}
+        <choose>
+            <when test="region != null and region != '' and year != null">
+                and region = #{region} and year = #{year}
+            </when>
+            <when test="region != null and region != ''">
+                and region = #{region}
+            </when>
+            <otherwise>
+                order by year desc
+            </otherwise>
+        </choose>
+        limit 1
+    </select>
+
+    <select id="selectByCategoryAndRegion" resultMap="CarbonEmissionFactorResult">
+        <include refid="selectFactorVo"/>
+        where del_flag = '0' and status = '0'
+        <if test="category != null and category != ''">
+            AND category = #{category}
+        </if>
+        <if test="region != null and region != ''">
+            AND region = #{region}
+        </if>
+        order by year desc
+    </select>
+
+    <select id="checkCodeUnique" resultMap="CarbonEmissionFactorResult">
+        <include refid="selectFactorVo"/>
+        where factor_code = #{factorCode} and del_flag = '0' limit 1
+    </select>
+
+    <insert id="insertFactor" parameterType="com.ecomind.carbon.domain.CarbonEmissionFactor" useGeneratedKeys="true" keyProperty="factorId">
+        insert into carbon_emission_factor(
+        <if test="factorCode != null and factorCode != ''">factor_code,</if>
+        <if test="factorName != null and factorName != ''">factor_name,</if>
+        <if test="category != null and category != ''">category,</if>
+        <if test="subCategory != null and subCategory != ''">sub_category,</if>
+        <if test="scopeType != null and scopeType != ''">scope_type,</if>
+        <if test="unit != null and unit != ''">unit,</if>
+        <if test="factorValue != null">factor_value,</if>
+        <if test="source != null and source != ''">source,</if>
+        <if test="region != null and region != ''">region,</if>
+        <if test="year != null">year,</if>
+        <if test="uncertainty != null">uncertainty,</if>
+        <if test="status != null and status != ''">status,</if>
+        <if test="createBy != null and createBy != ''">create_by,</if>
+        <if test="remark != null and remark != ''">remark,</if>
+        create_time
+        )values(
+        <if test="factorCode != null and factorCode != ''">#{factorCode},</if>
+        <if test="factorName != null and factorName != ''">#{factorName},</if>
+        <if test="category != null and category != ''">#{category},</if>
+        <if test="subCategory != null and subCategory != ''">#{subCategory},</if>
+        <if test="scopeType != null and scopeType != ''">#{scopeType},</if>
+        <if test="unit != null and unit != ''">#{unit},</if>
+        <if test="factorValue != null">#{factorValue},</if>
+        <if test="source != null and source != ''">#{source},</if>
+        <if test="region != null and region != ''">#{region},</if>
+        <if test="year != null">#{year},</if>
+        <if test="uncertainty != null">#{uncertainty},</if>
+        <if test="status != null and status != ''">#{status},</if>
+        <if test="createBy != null and createBy != ''">#{createBy},</if>
+        <if test="remark != null and remark != ''">#{remark},</if>
+        sysdate()
+        )
+    </insert>
+
+    <update id="updateFactor" parameterType="com.ecomind.carbon.domain.CarbonEmissionFactor">
+        update carbon_emission_factor
+        <set>
+            <if test="factorCode != null and factorCode != ''">factor_code = #{factorCode},</if>
+            <if test="factorName != null and factorName != ''">factor_name = #{factorName},</if>
+            <if test="category != null and category != ''">category = #{category},</if>
+            <if test="subCategory != null and subCategory != ''">sub_category = #{subCategory},</if>
+            <if test="scopeType != null and scopeType != ''">scope_type = #{scopeType},</if>
+            <if test="unit != null and unit != ''">unit = #{unit},</if>
+            <if test="factorValue != null">factor_value = #{factorValue},</if>
+            <if test="source != null and source != ''">source = #{source},</if>
+            <if test="region != null and region != ''">region = #{region},</if>
+            <if test="year != null">year = #{year},</if>
+            <if test="uncertainty != null">uncertainty = #{uncertainty},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        where factor_id = #{factorId}
+    </update>
+
+    <update id="deleteFactorById" parameterType="Long">
+        update carbon_emission_factor set del_flag = '2' where factor_id = #{factorId}
+    </update>
+
+    <update id="deleteFactorByIds">
+        update carbon_emission_factor set del_flag = '2' where factor_id in
+        <foreach collection="array" item="factorId" open="(" separator="," close=")">
+            #{factorId}
+        </foreach>
+    </update>
+
+</mapper>
